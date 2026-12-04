@@ -1,0 +1,5 @@
+{
+  "name": "erp-code-tracking",
+  "owner": { "name": "jus10in77-source" },
+  "plugins": [{ "name": "erp-code-tracking", "source": "./" }]
+}

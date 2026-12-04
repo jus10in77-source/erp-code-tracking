@@ -1,0 +1,32 @@
+{
+  "name": "erp-code-tracking",
+  "version": "0.1.0",
+  "description": "A pane beside the chat: what is being changed in a shared repository (a pinned 'In flight now' issue), open pull requests, and the local worktrees with work not yet merged",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "repository": {
+      "type": "string",
+      "title": "GitHub repository",
+      "description": "owner/name of the repository to track",
+      "default": ""
+    },
+    "page": {
+      "type": "number",
+      "title": "In flight issue number",
+      "description": "Number of the pinned GitHub issue that lists the changes in flight (0 = none)",
+      "default": 0
+    },
+    "branch": {
+      "type": "string",
+      "title": "Branch that goes live",
+      "description": "The branch changes merge into",
+      "default": "main"
+    },
+    "checkout": {
+      "type": "string",
+      "title": "Local checkout folder",
+      "description": "Folder of a local clone of the repository; blank = the session's own folder",
+      "default": ""
+    }
+  }
+}
