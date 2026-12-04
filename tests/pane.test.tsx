@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { collect, readConfig } from '../hooks/register'
+import { checkState, collect, readConfig } from '../hooks/register'
 
 const PANE = {
   plugin: 'erp-code-tracking',
@@ -9,24 +9,12 @@ const PANE = {
   props: { title: 'Code tracking', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
 } as const
 
-const PAGE_BODY = [
-  'intro',
-  '### In flight',
-  '',
-  '| Change | Who | Branch | Reaches | Record no. | Review no. | State |',
-  '|---|---|---|---|---|---|---|',
-  '| 12: Faster search | Claude session "X" | `faster-search` | Search | **66** | 12 | waits for the merge |',
-  '',
-  'Open but idle, no claim: pull requests 11, 18, 20.',
-].join('\n')
-
 const NOW = Date.parse('2026-12-04T19:00:00Z')
 
 function answer(argv: readonly string[], cwd: string | undefined): string {
   const a = argv.join(' ')
-  if (a.includes('issue view')) return PAGE_BODY
-  if (a.includes('/comments')) return JSON.stringify([{ author: 'teammate', at: '2026-12-04T18:30:00Z', text: 'Claim request: invoice screen tidy-up', url: 'https://github.com/acme/app/issues/7#c1' }])
-  if (a.includes('--state open')) return JSON.stringify([{ number: 22, title: 'Login page', headRefName: 'login-page', mergeable: 'CONFLICTING', url: 'https://github.com/acme/app/pull/22' }])
+  if (a.includes('issue list')) return JSON.stringify([{ number: 31, title: 'Faster search', assignees: [{ login: 'teammate' }], url: 'https://github.com/acme/app/issues/31', updatedAt: '2026-12-04T18:30:00Z' }])
+  if (a.includes('--state open')) return JSON.stringify([{ number: 22, title: 'Login page', headRefName: 'login-page', mergeable: 'CONFLICTING', url: 'https://github.com/acme/app/pull/22', statusCheckRollup: [{ status: 'COMPLETED', conclusion: 'FAILURE' }] }])
   if (a.includes('--state merged')) return JSON.stringify([{ number: 21, headRefName: 'old-export' }])
   if (a.includes('rev-parse --short')) return '09e63694\n'
   if (a.includes('worktree list')) return 'worktree /p/app\n\nworktree /p/app-search\n\nworktree /p/app-export\n'
@@ -36,24 +24,29 @@ function answer(argv: readonly string[], cwd: string | undefined): string {
   return ''
 }
 
-const OPTIONS = { repository: 'acme/app', page: 7, branch: 'live', checkout: '/p/app' }
+const OPTIONS = { repository: 'acme/app', label: 'in flight', branch: 'live', checkout: '/p/app' }
 
-test('a read with settings finds the in-flight line, the conflicting pull request and only the unfinished worktree', async () => {
+test('a read finds the in-flight issue, the failing pull request and only the unfinished worktree', async () => {
   const run = async (argv: readonly string[], init?: { cwd?: string }) => ({ exitCode: 0, stdout: answer(argv, init?.cwd), stderr: '' })
   const snap = await collect(run, NOW, readConfig(OPTIONS), '/')
   expect(snap.problems).toEqual([])
   expect(snap.liveTip).toBe('09e63694')
-  expect(snap.inFlight[0]?.change).toBe('12: Faster search')
-  expect(snap.inFlight[0]?.record).toBe('66')
-  expect(snap.prs[0]?.conflicts).toBe(true)
-  expect(snap.notes[0]?.text).toContain('invoice screen')
+  expect(snap.inFlight[0]).toMatchObject({ number: 31, title: 'Faster search', who: 'teammate' })
+  expect(snap.prs[0]).toMatchObject({ number: 22, conflicts: true, check: 'check failed' })
   expect(snap.worktrees.map(w => w.branch)).toEqual(['faster-search'])
   expect(snap.finishedCount).toBe(1)
 })
 
+test('the check result reads GitHub rollups', () => {
+  expect(checkState(undefined)).toBe('no check')
+  expect(checkState([{ status: 'IN_PROGRESS', conclusion: null }])).toBe('check running')
+  expect(checkState([{ status: 'COMPLETED', conclusion: 'SUCCESS' }])).toBe('check passed')
+  expect(checkState([{ status: 'COMPLETED', conclusion: 'FAILURE' }])).toBe('check failed')
+})
+
 test('settings are read with defaults', () => {
-  expect(readConfig({})).toEqual({ repo: '', page: 0, branch: 'main', checkout: '' })
-  expect(readConfig({ repository: ' acme/app ', page: 7, branch: '', checkout: '/p' })).toEqual({ repo: 'acme/app', page: 7, branch: 'main', checkout: '/p' })
+  expect(readConfig({})).toEqual({ repo: '', label: 'in flight', branch: 'main', checkout: '' })
+  expect(readConfig({ repository: ' acme/app ', label: '', branch: '', checkout: '/p' })).toEqual({ repo: 'acme/app', label: 'in flight', branch: 'main', checkout: '/p' })
 })
 
 test('with no repository set, the pane says what to set', async ($, on) => {

@@ -1,7 +1,7 @@
 {
   "name": "erp-code-tracking",
-  "version": "0.1.0",
-  "description": "A pane beside the chat: what is being changed in a shared repository (a pinned 'In flight now' issue), open pull requests, and the local worktrees with work not yet merged",
+  "version": "0.2.0",
+  "description": "A pane beside the chat: the changes in flight (open issues with one label), open pull requests with their check result, and the local worktrees with work not yet merged",
   "types": "./types/index.d.ts",
   "userConfig": {
     "repository": {
@@ -10,11 +10,11 @@
       "description": "owner/name of the repository to track",
       "default": ""
     },
-    "page": {
-      "type": "number",
-      "title": "In flight issue number",
-      "description": "Number of the pinned GitHub issue that lists the changes in flight (0 = none)",
-      "default": 0
+    "label": {
+      "type": "string",
+      "title": "In flight label",
+      "description": "Label on the open issues that list changes being built",
+      "default": "in flight"
     },
     "branch": {
       "type": "string",
